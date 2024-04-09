@@ -3,6 +3,7 @@ using Client.Model;
 using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
@@ -55,7 +56,13 @@ namespace Client.ViewModel
         /// </summary>
         /// <param name="obj">Parameter passed by view</param>
         /// <returns>True if message is sendable</returns>
-        private bool CanSend(object obj) => true;
+        private bool CanSend(object obj)
+        {
+            if (string.IsNullOrEmpty(this.Message.Text) || this.Message.Image == null)
+                return false;
+
+            return true;
+        }
 
         /// <summary>
         /// Sends <see cref="Model.Message" /> binded object to server.
