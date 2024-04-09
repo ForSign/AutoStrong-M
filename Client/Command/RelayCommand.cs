@@ -7,11 +7,14 @@ namespace Client.Command
     internal class RelayCommand : ICommand
     {
         private Action<object> _Execute { get; set; }
-        private Predicate<object> _CanExecute { get; set; }
+        private Predicate<object>? _CanExecute { get; set; }
 
         public RelayCommand(Action<object> execute) : this(execute, null) { }
-        public RelayCommand(Action<object> execute, Predicate<object> canExecute)
+        public RelayCommand(Action<object> execute, Predicate<object>? canExecute)
         {
+            if (execute == null) 
+                throw new ArgumentNullException(nameof(execute));
+
             _Execute = execute;
             _CanExecute = canExecute;
         }
@@ -24,7 +27,7 @@ namespace Client.Command
             return true;
         }
 
-        public event EventHandler CanExecuteChanged
+        public event EventHandler? CanExecuteChanged
         {
             add { CommandManager.RequerySuggested += value; }
             remove { CommandManager.RequerySuggested -= value; }
