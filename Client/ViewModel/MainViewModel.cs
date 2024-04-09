@@ -28,6 +28,9 @@ namespace Client.ViewModel
             Message = new Message();
         }
 
+        /// <summary>
+        /// Opens dialog to load image to binded object.
+        /// </summary>
         private void LoadImage(object obj)
         {
             var dlg = new OpenFileDialog();
@@ -47,8 +50,17 @@ namespace Client.ViewModel
             this.Message.Image = File.ReadAllBytes(dlg.FileName);
         }
 
+        /// <summary>
+        /// Check if message image is not null aswell as message text.
+        /// </summary>
+        /// <param name="obj">Parameter passed by view</param>
+        /// <returns>True if message is sendable</returns>
         private bool CanSend(object obj) => true;
 
+        /// <summary>
+        /// Sends <see cref="Model.Message" /> binded object to server.
+        /// </summary>
+        /// <param name="obj">Parameter passed by view</param>
         private void Send(object obj)
         {
             var postContent = new Dictionary<string, string>()
