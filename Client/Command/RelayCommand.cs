@@ -1,12 +1,11 @@
 ﻿using System;
+using System.Diagnostics;
 using System.Windows.Input;
 
 namespace Client.Command
 {
     internal class RelayCommand : ICommand
     {
-        public event EventHandler CanExecuteChanged = null!;
-
         private Action<object> _Execute { get; set; }
         private Predicate<object> _CanExecute { get; set; }
 
@@ -23,6 +22,12 @@ namespace Client.Command
                 return _CanExecute(parameter);
 
             return true;
+        }
+
+        public event EventHandler CanExecuteChanged
+        {
+            add { CommandManager.RequerySuggested += value; }
+            remove { CommandManager.RequerySuggested -= value; }
         }
 
         public void Execute(object parameter)
