@@ -11,7 +11,7 @@
         <vm:MainViewModel />
     </Window.DataContext>
     <Grid>
-        <TextBox Text="{Binding Message, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+        <TextBox Text="{Binding Message.Text, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                  FontSize="16"
                  FontWeight="Bold"
                  Margin="135,65,0,0"
@@ -21,12 +21,11 @@
                  Height="33" Width="630">
         </TextBox>
 
-        <TextBlock Text="{Binding ImageFilename, StringFormat=Image\ path: {0}}"
-                   FontSize="16"
-                   Margin="135,10,0,0"
-                   VerticalAlignment="Top"
-                   HorizontalAlignment="Left"
-                   Height="25" Width="630"/>
+        <Image Source="{Binding Message.Image}"
+               Margin="135,10,0,0"
+               VerticalAlignment="Top"
+               HorizontalAlignment="Left"
+               Height="50" Width="630"/>
 
         <Button Content="Select Image"
                 Command="{Binding LoadImageCommand}"

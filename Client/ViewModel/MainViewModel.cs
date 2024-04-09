@@ -1,43 +1,31 @@
 ﻿using Client.Command;
+using Client.Model;
 using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
-using System.Linq;
-using System.Runtime.CompilerServices;
-using System.Text;
-using System.Threading.Tasks;
+using System.Diagnostics;
+using System.IO;
+using System.Net.Http;
 using System.Windows;
 using System.Windows.Input;
 
 namespace Client.ViewModel
 {
-    class MainViewModel : INotifyPropertyChanged
+    class MainViewModel
     {
-        public event PropertyChangedEventHandler PropertyChanged;
-
         public ICommand SendCommand { get; set; }
         public ICommand LoadImageCommand { get; set; }
 
-        public string Message { get; set; } = string.Empty;
+        public Message Message { get; set; }
 
-        private string _imageFilename = string.Empty;
-
-        public string ImageFilename
-        {
-            get => _imageFilename;
-            private set
-            {
-                _imageFilename = value;
-                NotifyPropertyChanged();
-            }
-        }
+        private string url = "http://localhost:3000/api/StoreMessage";
 
         public MainViewModel()
         {
-
             SendCommand = new RelayCommand(Send, CanSend);
             LoadImageCommand = new RelayCommand(LoadImage);
+
+            Message = new Message();
         }
 
         private void LoadImage(object obj)
@@ -55,20 +43,31 @@ namespace Client.ViewModel
                 MessageBox.Show("You need to select image to open");
                 return;
             }
-
-            ImageFilename = dlg.FileName;
+            
+            this.Message.Image = File.ReadAllBytes(dlg.FileName);
         }
 
         private bool CanSend(object obj) => true;
 
         private void Send(object obj)
         {
-            throw new NotImplementedException();
-        }
+            var postContent = new Dictionary<string, string>()
+            {
+                { "txt", this.Message.Text },
+                { "image", Convert.ToBase64String(this.Message.Image) },
+                { "date", this.Message.Date.ToString() }
+            };
+            
+            using (HttpClient client = new HttpClient())
+            {
+                using var request = new HttpRequestMessage(HttpMethod.Post, url);
 
-        private void NotifyPropertyChanged([CallerMemberName] String propertyName = "")
-        {
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+                request.Headers.Add("Content-Type", "application/x-www-form-urlencoded");
+                request.Content = new FormUrlEncodedContent(postContent);
+
+                using var response = client.SendAsync(request);
+                Trace.Write(response);
+            }
         }
     }
 }
