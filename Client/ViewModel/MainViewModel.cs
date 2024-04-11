@@ -3,10 +3,14 @@ using Client.Model;
 using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
+using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.Net;
 using System.Net.Http;
+using System.Text.Json;
+using System.Text;
 using System.Windows;
 using System.Windows.Input;
 
@@ -19,7 +23,7 @@ namespace Client.ViewModel
 
         public Message Message { get; set; }
 
-        private string url = "http://localhost:3000/api/StoreMessage";
+        private string url = "http://localhost:7012/api/Message";
 
         public MainViewModel()
         {
@@ -59,7 +63,7 @@ namespace Client.ViewModel
         private bool CanSend(object obj)
         {
             if (string.IsNullOrEmpty(this.Message.Text) || this.Message.Image == null)
-                return false;
+                return true;
 
             return true;
         }
@@ -68,24 +72,29 @@ namespace Client.ViewModel
         /// Sends <see cref="Model.Message" /> binded object to server.
         /// </summary>
         /// <param name="obj">Parameter passed by view</param>
-        private void Send(object obj)
+        private async void Send(object obj)
         {
-            var postContent = new Dictionary<string, string>()
+            try
             {
-                { "txt", this.Message.Text },
-                { "image", Convert.ToBase64String(this.Message.Image) },
-                { "date", this.Message.Date.ToString() }
-            };
-            
-            using (HttpClient client = new HttpClient())
+                var postContent = new
+                {
+                    text = this.Message.Text,
+                    image = Convert.ToBase64String(this.Message.Image),
+                    date = this.Message.Date.ToString()
+                };
+
+                using (HttpClient client = new HttpClient())
+                {
+                    string json = JsonSerializer.Serialize(postContent);
+                    var content = new StringContent(json, Encoding.UTF8, "application/json");
+                    var response = await client.PostAsync(url, content);
+
+                    Trace.WriteLine(response.StatusCode);
+                }
+            }
+            catch (Exception ex)
             {
-                using var request = new HttpRequestMessage(HttpMethod.Post, url);
-
-                request.Headers.Add("Content-Type", "application/x-www-form-urlencoded");
-                request.Content = new FormUrlEncodedContent(postContent);
-
-                using var response = client.SendAsync(request);
-                Trace.Write(response);
+                MessageBox.Show(ex.Message);
             }
         }
     }
