@@ -13,17 +13,22 @@ using System.Text.Json;
 using System.Text;
 using System.Windows;
 using System.Windows.Input;
+using Newtonsoft.Json;
+using System.Windows.Documents;
+using System.Threading.Tasks;
+using System.Collections.ObjectModel;
 
 namespace Client.ViewModel
 {
-    class MainViewModel
+    class MainViewModel : INotifyPropertyChanged
     {
         public ICommand SendCommand { get; set; }
         public ICommand LoadImageCommand { get; set; }
 
         public Message Message { get; set; }
+        public List<Message> Messages { get; set; }
 
-        private string url = "http://localhost:7012/api/Message";
+        public string ImagePath { get; set; }
 
         public MainViewModel()
         {
@@ -31,6 +36,20 @@ namespace Client.ViewModel
             LoadImageCommand = new RelayCommand(LoadImage);
 
             Message = new Message();
+
+            Messages = new List<Message>();
+
+            // Fetch messages only on application launch:
+            FetchMessages().ContinueWith(task =>
+            {
+                task.Result.ForEach(r =>
+                {
+                    FetchSingleMessage(r).ContinueWith(message =>
+                    {
+                        Messages.Add(message.Result);
+                    });
+                });
+            });
         }
 
         /// <summary>
@@ -52,6 +71,7 @@ namespace Client.ViewModel
                 return;
             }
             
+            this.ImagePath = dlg.FileName;
             this.Message.Image = File.ReadAllBytes(dlg.FileName);
         }
 
@@ -63,7 +83,7 @@ namespace Client.ViewModel
         private bool CanSend(object obj)
         {
             if (string.IsNullOrEmpty(this.Message.Text) || this.Message.Image == null)
-                return true;
+                return false;
 
             return true;
         }
@@ -76,17 +96,17 @@ namespace Client.ViewModel
         {
             try
             {
-                var postContent = new
+                string url = "https://localhost:7012/api/Message/InsertMessage";
+
+                var postContent = new Dictionary<string, string>()
                 {
-                    text = this.Message.Text,
-                    image = Convert.ToBase64String(this.Message.Image),
-                    date = this.Message.Date.ToString()
+                    { "text", this.Message.Text},
+                    { "image", Convert.ToBase64String(this.Message.Image)}
                 };
 
                 using (HttpClient client = new HttpClient())
                 {
-                    string json = JsonSerializer.Serialize(postContent);
-                    var content = new StringContent(json, Encoding.UTF8, "application/json");
+                    var content = new FormUrlEncodedContent(postContent);
                     var response = await client.PostAsync(url, content);
 
                     Trace.WriteLine(response.StatusCode);
@@ -97,5 +117,72 @@ namespace Client.ViewModel
                 MessageBox.Show(ex.Message);
             }
         }
+
+        /// <summary>
+        /// Fetch single message from web api server
+        /// </summary>
+        /// <param name="id">Server image guid</param>
+        /// <returns><see cref="Model.Message"/></returns>
+        private async Task<Message> FetchSingleMessage(string id)
+        {
+            Message message = new Message();
+
+            try
+            {
+                string url = "https://localhost:7012/api/Message/GetMessage?id=";
+
+                using (var client = new HttpClient())
+                {
+                    var response = await client.GetAsync(url + id);
+                    var responseString = await response.Content.ReadAsStringAsync();
+
+                    var result = JsonConvert.DeserializeObject<Dictionary<string, string>>(responseString);
+                    string? date = result?.GetValueOrDefault("createdAt");
+                    if (date != null)
+                    {
+                        message.Date = DateTime.Parse(date);
+                    }
+                    message.Image = Convert.FromBase64String(result?.GetValueOrDefault("image"));
+                    message.Text = result?.GetValueOrDefault("text");
+                }
+            }
+            catch (Exception ex)
+            {
+                Trace.WriteLine($"Server fetch failed: {ex.Message}");
+            }
+
+            return message;
+        }
+
+        /// <summary>
+        /// Fetch server messages
+        /// </summary>
+        /// <returns>Guid of all messages as List</returns>
+        private async Task<List<string>?> FetchMessages()
+        {
+            List<string>? messageIds = new List<string>();
+
+            try
+            {
+                string url = "https://localhost:7012/api/Message/GetAllMessages";
+
+                using (var client = new HttpClient())
+                {
+                    var response = await client.GetAsync(url);
+                    var responseString = await response.Content.ReadAsStringAsync();
+
+                    string alldicomfile = responseString;
+                    messageIds = JsonConvert.DeserializeObject<List<string>>(responseString);
+                }
+            }
+            catch (Exception ex)
+            {
+                Trace.WriteLine($"Server fetch failed: {ex.Message}");
+            }
+
+            return messageIds;
+        }
+
+        public event PropertyChangedEventHandler? PropertyChanged;
     }
 }
