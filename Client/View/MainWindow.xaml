@@ -10,22 +10,41 @@
     <Window.DataContext>
         <vm:MainViewModel />
     </Window.DataContext>
+    <Window.Resources>
+        <!-- ListView template of Messages class -->
+        <DataTemplate x:Key="ItemTemplate">
+            <WrapPanel Orientation="Vertical">
+                <Image Source="{Binding Image}"
+                       Stretch="Fill"/>
+                <TextBlock Text="{Binding Text}"
+                           Foreground="#000000"
+                           FontSize="16"
+                           TextAlignment="Center"
+                           FontWeight="Bold"
+                           MaxWidth="250"
+                           TextTrimming="CharacterEllipsis"/>
+            </WrapPanel>
+        </DataTemplate>
+    </Window.Resources>
     <Grid>
         <TextBox Text="{Binding Message.Text, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                  FontSize="16"
                  FontWeight="Bold"
-                 Margin="135,65,0,0"
+                 Margin="135,82,10,0"
                  VerticalAlignment="Top"
-                 HorizontalAlignment="Left"
-                 VerticalContentAlignment="Center"
-                 Height="33" Width="630">
-        </TextBox>
+                 Height="33"/>
+
+        <TextBlock Text="{Binding ImagePath, Mode=TwoWay, StringFormat=Path: {0}}"
+                   FontSize="16"
+                   Margin="135,10,84,0"
+                   TextTrimming="CharacterEllipsis"
+                   VerticalAlignment="Top"/>
 
         <Image Source="{Binding Message.Image}"
-               Margin="135,10,0,0"
+               Margin="135,10,10,0"
                VerticalAlignment="Top"
-               HorizontalAlignment="Left"
-               Height="50" Width="630"/>
+               HorizontalAlignment="Right"
+               Height="64" Width="64"/>
 
         <Button Content="Select Image"
                 Command="{Binding LoadImageCommand}"
@@ -41,5 +60,14 @@
                 HorizontalAlignment="Left"
                 Height="50" Width="120"/>
 
+        <ListView ItemTemplate="{StaticResource ItemTemplate}"
+                  ItemsSource="{Binding Path = Messages}" BorderBrush="#FF504E4E"
+                  ScrollViewer.HorizontalScrollBarVisibility="Disabled" Margin="10,140,10,10">
+            <ListView.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <UniformGrid Columns="3" />
+                </ItemsPanelTemplate>
+            </ListView.ItemsPanel>
+        </ListView>
     </Grid>
 </Window>
